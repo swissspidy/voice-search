@@ -6,10 +6,18 @@ const { test, expect } = require( '../fixtures' );
 const FORM_CLASS = 'voice-search-test-form';
 const PLACEHOLDER = 'Search this site';
 
+const LANDMARK_CLASS = 'voice-search-test-landmark';
+
 const POST_CONTENT = `<!-- wp:search {"label":"Search","showLabel":false,"placeholder":"${ PLACEHOLDER }","buttonText":"Search","className":"${ FORM_CLASS }"} /-->`;
+
+// Since WordPress 7.2, the Search block can render a `<search>` landmark
+// that wraps a plain `<form>` without `role="search"`. Older versions ignore
+// the attribute and render the classic `<form role="search">` markup.
+const LANDMARK_POST_CONTENT = `<!-- wp:search {"label":"Search","showLabel":false,"placeholder":"${ PLACEHOLDER }","buttonText":"Search","className":"${ LANDMARK_CLASS }","tagName":"search"} /-->`;
 
 test.describe( 'Voice Search', () => {
 	let postLink;
+	let landmarkPostLink;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		const post = await requestUtils.createPost( {
@@ -19,6 +27,14 @@ test.describe( 'Voice Search', () => {
 		} );
 
 		postLink = post.link;
+
+		const landmarkPost = await requestUtils.createPost( {
+			title: 'Voice Search Landmark',
+			content: LANDMARK_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		landmarkPostLink = landmarkPost.link;
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -42,6 +58,31 @@ test.describe( 'Voice Search', () => {
 		await expect(
 			form.locator( '.voice-search-screen-reader-text' )
 		).toHaveText( 'Speech Input' );
+	} );
+
+	test( 'supports the search block with a search landmark', async ( {
+		page,
+		speechRecognition,
+	} ) => {
+		await speechRecognition.mock();
+		await page.goto( landmarkPostLink );
+
+		const block = page.locator( `.${ LANDMARK_CLASS }` );
+
+		await expect( block.locator( '.voice-search-button' ) ).toHaveCount(
+			1
+		);
+		await expect( block.locator( 'input[name="s"]' ) ).toHaveClass(
+			/voice-search-input/
+		);
+		await expect( block.locator( '.voice-search-button' ) ).toBeVisible();
+
+		await block.locator( '.voice-search-button' ).click();
+		await speechRecognition.say( 'hello world' );
+
+		await expect( block.locator( 'input[name="s"]' ) ).toHaveValue(
+			'Hello world'
+		);
 	} );
 
 	test( 'does nothing without support for the Web Speech API', async ( {
