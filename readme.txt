@@ -3,7 +3,7 @@ Contributors:      swissspidy
 Donate link:       https://pascalbirchler.com
 Tags:              voice, search, speech, recognition
 Requires at least: 5.0
-Tested up to:      7.1
+Tested up to:      7.2
 Requires PHP:      7.4
 Stable tag:        1.4.3
 License:           GPLv2 or later
@@ -51,7 +51,8 @@ In my tests there weren't any problems with other plugins like Relevanssi.
 
 ### 1.4.3
 
-* Tested up to WordPress 7.1.
+* Tested up to WordPress 7.2.
+* Added support for the `<search>` landmark markup of the Search block in WordPress 7.2.
 * Updated all development dependencies.
 
 ### 1.4.2
@@ -101,7 +102,7 @@ In my tests there weren't any problems with other plugins like Relevanssi.
 
 ### 1.4.3
 
-Tested up to WordPress 7.1.
+Tested up to WordPress 7.2.
 
 ### 1.4.2
 
