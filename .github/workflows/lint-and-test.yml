@@ -96,6 +96,11 @@ jobs:
                       coverage: false
                       experimental: true
 
+                    - php: '8.4'
+                      wp: '7.2-RC3'
+                      coverage: false
+                      experimental: false
+
                     - php: '8.5'
                       wp: 'trunk'
                       coverage: false

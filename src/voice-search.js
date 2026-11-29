@@ -17,9 +17,11 @@ domReady( () => {
 		return;
 	}
 
-	// Get all search forms
+	// Get all search forms.
+	// Since WordPress 7.2, the Search block can render a `<search>` landmark
+	// wrapping a plain `<form>` without a `role` attribute.
 	const speechInputWrappers = document.querySelectorAll(
-		'form[role=search],form[class=searchform],form[id=searchform],input.search-field'
+		'form[role=search],search form,form[class=searchform],form[id=searchform],input.search-field'
 	);
 
 	[ ...speechInputWrappers ].forEach( ( speechInputWrapper ) => {
