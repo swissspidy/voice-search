@@ -14,6 +14,15 @@ const HIDDEN_POST_CONTENT = `<!-- wp:html -->
 <form role="search" class="${ HIDDEN_FORM_CLASS }" style="display:none"><input type="search" name="s" style="height:40px"></form>
 <!-- /wp:html -->`;
 
+const FLEX_FORM_CLASS = 'voice-search-flex-form';
+
+// A fixed-size flex form with a label next to a fixed-width search field, so
+// that the field can move or change its padding without either the form or
+// the field's content box changing size.
+const FLEX_POST_CONTENT = `<!-- wp:html -->
+<form role="search" class="${ FLEX_FORM_CLASS }" style="display:flex;align-items:flex-start;width:500px;height:150px;transform-origin:0 0"><span class="voice-search-flex-label" style="flex:none;width:50px">Search</span><input type="search" name="s" style="flex:none;box-sizing:content-box;width:200px;height:40px;padding:0;margin:0"></form>
+<!-- /wp:html -->`;
+
 // Allow for sub-pixel rounding.
 const TOLERANCE = 1.5;
 
@@ -79,6 +88,7 @@ async function expectButtonInsideField( form, { rtl = false } = {} ) {
 test.describe( 'Button position', () => {
 	let postLink;
 	let hiddenPostLink;
+	let flexPostLink;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		const post = await requestUtils.createPost( {
@@ -96,6 +106,14 @@ test.describe( 'Button position', () => {
 		} );
 
 		hiddenPostLink = hiddenPost.link;
+
+		const flexPost = await requestUtils.createPost( {
+			title: 'Voice Search Flex Form',
+			content: FLEX_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		flexPostLink = flexPost.link;
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -165,6 +183,52 @@ test.describe( 'Button position', () => {
 		await form.evaluate( ( el ) => ( el.style.display = '' ) );
 
 		await expect( form ).toBeVisible();
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'follows the search field when it moves without resizing', async ( {
+		page,
+	} ) => {
+		await page.goto( flexPostLink );
+
+		const form = page.locator( `form.${ FLEX_FORM_CLASS }` );
+		await expectButtonInsideField( form );
+
+		// Neither the form nor the field change size, but the field moves.
+		await form
+			.locator( '.voice-search-flex-label' )
+			.evaluate( ( el ) => ( el.style.width = '150px' ) );
+
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'follows the search field when its padding changes', async ( {
+		page,
+	} ) => {
+		await page.goto( flexPostLink );
+
+		const form = page.locator( `form.${ FLEX_FORM_CLASS }` );
+		await expectButtonInsideField( form );
+
+		// Only the field's border box changes, not its content box.
+		await form
+			.locator( 'input[name="s"]' )
+			.evaluate( ( el ) => ( el.style.paddingBlock = '20px' ) );
+
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'sizes the button correctly in a scaled search form', async ( {
+		page,
+	} ) => {
+		await page.goto( flexPostLink );
+
+		const form = page.locator( `form.${ FLEX_FORM_CLASS }` );
+		await form.evaluate( ( el ) => ( el.style.transform = 'scale(0.5)' ) );
+
+		// Transforms do not affect layout, so trigger a recalculation.
+		await page.setViewportSize( { width: 1000, height: 700 } );
+
 		await expectButtonInsideField( form );
 	} );
 

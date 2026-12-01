@@ -31,6 +31,25 @@ function toPixels( value ) {
 }
 
 /**
+ * Returns how much an element is scaled by CSS transforms.
+ *
+ * @param {number} renderedSize Size including transforms, from `getBoundingClientRect()`.
+ * @param {number} layoutSize   Size without transforms, e.g. `offsetWidth`.
+ * @return {number} Scale factor, or 1 if the element is not noticeably scaled.
+ */
+function getScale( renderedSize, layoutSize ) {
+	if ( ! layoutSize ) {
+		return 1;
+	}
+
+	const scale = renderedSize / layoutSize;
+
+	// `offsetWidth` and `offsetHeight` are rounded to whole pixels, so ignore
+	// tiny differences to keep the unscaled case exact.
+	return Math.abs( scale - 1 ) < 0.01 ? 1 : scale;
+}
+
+/**
  * Sizes the microphone button and places it at the end of the search field.
  *
  * The button is absolutely positioned within the search form, so its position
@@ -56,25 +75,30 @@ export function positionButton( wrapper, input, button ) {
 	const wrapperStyle = window.getComputedStyle( wrapper );
 	const isRtl = wrapperStyle.direction === 'rtl';
 
+	// Bounding rectangles include CSS transforms (e.g. `scale()`) of the form
+	// and its ancestors, but the button's styles are applied before those
+	// transforms. Convert the measurements back to untransformed pixels.
+	const scaleX = getScale( wrapperRect.width, wrapper.offsetWidth );
+	const scaleY = getScale( wrapperRect.height, wrapper.offsetHeight );
+
+	const inputHeight = inputRect.height / scaleY;
+
 	// Absolute positioning is relative to the padding box of the form,
 	// while the bounding rectangles include its border.
 	const top =
-		inputRect.top -
-		wrapperRect.top -
+		( inputRect.top - wrapperRect.top ) / scaleY -
 		toPixels( wrapperStyle.borderTopWidth );
 	const inlineEnd = isRtl
-		? inputRect.left -
-			wrapperRect.left -
+		? ( inputRect.left - wrapperRect.left ) / scaleX -
 			toPixels( wrapperStyle.borderLeftWidth )
-		: wrapperRect.right -
-			toPixels( wrapperStyle.borderRightWidth ) -
-			inputRect.right;
+		: ( wrapperRect.right - inputRect.right ) / scaleX -
+			toPixels( wrapperStyle.borderRightWidth );
 
-	const buttonSize = Math.round( 0.8 * inputRect.height );
+	const buttonSize = Math.round( 0.8 * inputHeight );
 
 	button.style.width = `${ buttonSize }px`;
 	button.style.height = `${ buttonSize }px`;
-	button.style.top = `${ top + ( inputRect.height - buttonSize ) / 2 }px`;
+	button.style.top = `${ top + ( inputHeight - buttonSize ) / 2 }px`;
 	button.style.insetInlineEnd = `${ inlineEnd }px`;
 }
 
@@ -146,8 +170,29 @@ export function initializeVoiceSearch(
 
 	if ( 'ResizeObserver' in window ) {
 		const resizeObserver = new window.ResizeObserver( reposition );
-		resizeObserver.observe( speechInputWrapper );
-		resizeObserver.observe( inputEl );
+
+		// Watch the border box, so that padding and border changes count too.
+		const observe = ( el ) =>
+			resizeObserver.observe( el, { box: 'border-box' } );
+
+		observe( speechInputWrapper );
+
+		// The search field can also move without being resized itself, e.g.
+		// when a label next to it gets wider. Watch the field and every element
+		// around it (and around each of its ancestors) within the form, since
+		// those are what push it around. The button itself is left out, as
+		// resizing it here would otherwise trigger another round.
+		for (
+			let el = inputEl;
+			el && el !== speechInputWrapper;
+			el = el.parentElement
+		) {
+			for ( const sibling of el.parentElement.children ) {
+				if ( sibling !== voiceSearchButton ) {
+					observe( sibling );
+				}
+			}
+		}
 	}
 
 	window.addEventListener( 'resize', reposition );
