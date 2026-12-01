@@ -34,6 +34,15 @@ class VoiceSearch_Activation_Notice_Test extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_notice_is_hooked_in_network_admin() {
+		// After network activation, WordPress redirects to the Network Admin,
+		// which fires `network_admin_notices` instead of `admin_notices`.
+		$this->assertSame(
+			10,
+			has_action( 'network_admin_notices', 'VoiceSearch\render_activation_notice' )
+		);
+	}
+
 	public function test_renders_notice_once_after_activation() {
 		$this->set_up_plugin_admin();
 		\VoiceSearch\activate();

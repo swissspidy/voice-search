@@ -15,6 +15,7 @@ namespace VoiceSearch;
 function bootstrap() {
 	add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\enqueue_scripts' );
 	add_action( 'admin_notices', __NAMESPACE__ . '\render_activation_notice' );
+	add_action( 'network_admin_notices', __NAMESPACE__ . '\render_activation_notice' );
 }
 
 /**
