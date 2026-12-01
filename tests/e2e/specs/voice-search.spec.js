@@ -283,5 +283,35 @@ test.describe( 'Voice Search', () => {
 			await expect( input ).toHaveValue( 'Hello world' );
 			await expectNoSearch( page, postLink );
 		} );
+
+		test( 'handles clicks between an error and the end of the session', async ( {
+			page,
+			speechRecognition,
+		} ) => {
+			const pageErrors = [];
+			page.on( 'pageerror', ( error ) => pageErrors.push( error ) );
+
+			await speechRecognition.mock();
+			await page.goto( postLink );
+
+			const form = page.locator( `form.${ FORM_CLASS }` );
+			const button = form.locator( '.voice-search-button' );
+
+			await button.click();
+			await speechRecognition.fail( 'network', { end: false } );
+			await expect( button ).not.toHaveClass( /listening/ );
+
+			// The session is still active until `end` fires, so this must
+			// stop it instead of trying to start a new one.
+			await button.click();
+
+			expect( await speechRecognition.isListening() ).toBe( false );
+			expect( pageErrors ).toEqual( [] );
+
+			// Afterwards, a new session can be started as usual.
+			await button.click();
+			await expect( button ).toHaveClass( /listening/ );
+			expect( await speechRecognition.isListening() ).toBe( true );
+		} );
 	} );
 } );

@@ -125,7 +125,7 @@ class SpeechRecognition {
 
 					recognition.stop();
 				},
-				fail( error ) {
+				fail( error, end ) {
 					const recognition = this.active;
 
 					if ( ! recognition ) {
@@ -137,7 +137,10 @@ class SpeechRecognition {
 						error,
 						message: '',
 					} );
-					recognition.stop();
+
+					if ( end ) {
+						recognition.stop();
+					}
 				},
 			};
 		}, prefixed );
@@ -174,13 +177,20 @@ class SpeechRecognition {
 	/**
 	 * Emits an error, followed by the end of the recognition session.
 	 *
-	 * @param {string} error Error code, e.g. `network` or `no-speech`.
+	 * Browsers fire `end` in a separate task after `error`. Pass
+	 * `{ end: false }` to only emit the error, so that the gap in between can
+	 * be tested.
+	 *
+	 * @param {string}  error         Error code, e.g. `network` or `no-speech`.
+	 * @param {Object}  [options]     Options.
+	 * @param {boolean} [options.end] Whether to also end the session.
 	 * @return {Promise<void>}
 	 */
-	async fail( error ) {
+	async fail( error, { end = true } = {} ) {
 		await this.page.evaluate(
-			( code ) => window.__voiceSearchSpeechRecognition.fail( code ),
-			error
+			( [ code, shouldEnd ] ) =>
+				window.__voiceSearchSpeechRecognition.fail( code, shouldEnd ),
+			[ error, end ]
 		);
 	}
 

@@ -158,8 +158,10 @@ export function initializeVoiceSearch(
 	// Restores the UI after listening. Safe to call more than once, since
 	// browsers may fire both `error` and `end`, or only `error` when the
 	// session never started (e.g. when microphone access is denied).
+	//
+	// `recognizing` is only reset in `onend`: until then the session is still
+	// active, and calling `start()` again would throw.
 	function stopListening() {
-		recognizing = false;
 		clearTimeout( timeout );
 		voiceSearchButton.classList.remove( 'listening' );
 		if ( oldPlaceholder !== null ) {
@@ -179,6 +181,7 @@ export function initializeVoiceSearch(
 	};
 
 	recognition.onend = () => {
+		recognizing = false;
 		stopListening();
 
 		// Only search for something that was actually said.
