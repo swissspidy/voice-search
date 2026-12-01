@@ -1,9 +1,8 @@
 /**
  * Helper for driving a fake Web Speech API implementation from tests.
  *
- * Browsers only expose `SpeechRecognition` (or the prefixed
- * `webkitSpeechRecognition`) when they can talk to a real
- * speech recognition service, which is never the case in an automated browser.
+ * Automated browsers have no microphone or speech recognition service to talk
+ * to, so the real API can't be used in tests.
  * The plugin only ever talks to the API through a handful of methods and
  * events, so tests replace the constructor with a fake one that can be
  * controlled from the test.

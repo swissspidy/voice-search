@@ -47,9 +47,14 @@ The site is started automatically, but it can also be launched separately with
 environment, so `.wp-env.json` disables the separate tests environment and
 serves the development one on the port Playwright expects.
 
-Browsers never expose the Speech Recognition API to an automated session, so the
-tests install a fake `webkitSpeechRecognition` (or unprefixed `SpeechRecognition`) implementation that can be driven
-from the test. See `tests/e2e/fixtures/speech-recognition.js`.
+The tests run in both Chromium and Firefox. Install the browsers with
+`npx playwright install chromium firefox`.
+
+Automated browsers have no microphone or speech service to talk to, so the
+tests replace the Speech Recognition API with a fake implementation that can be
+driven from the test. It can be installed under the prefixed
+`webkitSpeechRecognition` name or the standard `SpeechRecognition` name. See
+`tests/e2e/fixtures/speech-recognition.js`.
 
 Set `COLLECT_COVERAGE=true` to additionally collect code coverage for the
 plugin's scripts and styles. The report is written to `artifacts/e2e-coverage`.

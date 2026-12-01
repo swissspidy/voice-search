@@ -13,7 +13,7 @@ Allows visitors to search the site using their voice.
 
 ## Description
 
-Allows visitors to search the site using their voice. Currently only supported by Chrome on both desktop and mobile. See [this technical reference](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) for more details.
+Allows visitors to search the site using their voice. Works in browsers that support speech recognition, such as Chrome, Edge, Safari, and Firefox 160+ on desktop. See [this technical reference](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) for more details.
 
 See [this blog post](https://spinpress.com/wordpress-web-speech-api/ "Enabling Voice Search in WordPress Using The Web Speech API") for further information about the plugin.
 
