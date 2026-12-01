@@ -277,6 +277,38 @@ test.describe( 'Button position', () => {
 		await expectButtonInsideField( form );
 	} );
 
+	test( 'keeps a button resized by the theme vertically centered', async ( {
+		page,
+	} ) => {
+		await page.goto( flexPostLink );
+
+		const form = page.locator( `form.${ FLEX_FORM_CLASS }` );
+
+		// Themes can override the button's size, since it no longer uses
+		// `!important` inline styles.
+		await page.addStyleTag( {
+			content: `.${ FLEX_FORM_CLASS } .voice-search-button { height: 20px !important; }`,
+		} );
+
+		// Trigger a recalculation.
+		await page.setViewportSize( { width: 1000, height: 700 } );
+
+		await expect
+			.poll( async () => {
+				const { input, button } = await getBoxes( form );
+
+				return (
+					button.height === 20 &&
+					Math.abs(
+						button.top +
+							button.height / 2 -
+							( input.top + input.height / 2 )
+					) <= TOLERANCE
+				);
+			} )
+			.toBe( true );
+	} );
+
 	test( 'places the button at the start of the field in RTL', async ( {
 		page,
 	} ) => {

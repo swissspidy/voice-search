@@ -98,7 +98,10 @@ export function positionButton( wrapper, input, button ) {
 
 	button.style.width = `${ buttonSize }px`;
 	button.style.height = `${ buttonSize }px`;
-	button.style.top = `${ top + ( inputHeight - buttonSize ) / 2 }px`;
+	// Center the button using its actual height, which can differ from
+	// `buttonSize` if a theme overrides it.
+	const buttonHeight = button.offsetHeight || buttonSize;
+	button.style.top = `${ top + ( inputHeight - buttonHeight ) / 2 }px`;
 	button.style.insetInlineEnd = `${ inlineEnd }px`;
 }
 
