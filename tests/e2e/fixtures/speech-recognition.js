@@ -20,9 +20,9 @@ class SpeechRecognition {
 	/**
 	 * Installs the fake speech recognition implementation.
 	 *
-	 * By default the constructor is exposed as `webkitSpeechRecognition`, like
-	 * in Chromium. Pass `{ prefixed: false }` to only expose the standard
-	 * `SpeechRecognition` constructor, like in Firefox.
+	 * By default the constructor is only exposed as `webkitSpeechRecognition`,
+	 * like in Safari. Pass `{ prefixed: false }` to only expose the standard
+	 * `SpeechRecognition` constructor instead.
 	 *
 	 * Must be called before navigating to the page under test.
 	 *

@@ -127,7 +127,7 @@ test.describe( 'Voice Search', () => {
 		page,
 		speechRecognition,
 	} ) => {
-		// Firefox only exposes the standard `SpeechRecognition` constructor.
+		// The plugin must not rely on the `webkit` prefix being present.
 		await speechRecognition.mock( { prefixed: false } );
 		await page.goto( postLink );
 

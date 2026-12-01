@@ -29,8 +29,9 @@ const PATIENCE = 3;
 /**
  * Returns the browser's Speech Recognition constructor, if any.
  *
- * Chrome, Edge and Safari expose it prefixed as `webkitSpeechRecognition`,
- * while Firefox only exposes the standard, unprefixed `SpeechRecognition`.
+ * Prefers the standard `SpeechRecognition` constructor (Chrome and Edge 139+,
+ * Firefox 160+) and falls back to the prefixed `webkitSpeechRecognition`,
+ * which is all that Safari and older Chromium versions provide.
  *
  * @return {(new () => SpeechRecognition)|undefined} Speech Recognition constructor.
  */

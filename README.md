@@ -2,7 +2,7 @@
 
 WordPress plugin that allows visitors to search the site using their voice.
 
-Relies on the Speech Recognition API. Both the standard `SpeechRecognition` constructor (Firefox) and the prefixed `webkitSpeechRecognition` (Chrome, Edge, Safari) are supported. See [caniuse.com](https://caniuse.com/speech-recognition) for current browser support.
+Relies on the Speech Recognition API, which is available in Chrome, Edge, Safari, and Firefox 160+ (desktop). The standard `SpeechRecognition` constructor is used where available, with a fallback to the prefixed `webkitSpeechRecognition`. See [caniuse.com](https://caniuse.com/speech-recognition) for current browser support.
 
 ## Development
 
