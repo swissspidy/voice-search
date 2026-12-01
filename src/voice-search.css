@@ -30,7 +30,8 @@
 	z-index: 1000;
 }
 
-.voice-search-screen-reader-text {
+.voice-search-screen-reader-text,
+.voice-search-status {
 	border: 0;
 	-webkit-clip-path: inset(50%);
 	clip-path: inset(50%);
