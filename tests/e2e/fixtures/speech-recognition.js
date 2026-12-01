@@ -52,6 +52,19 @@ class SpeechRecognition {
 						throw new Error( 'recognition has already started' );
 					}
 
+					// Like a browser where microphone access was denied:
+					// `error` fires, but the session never starts.
+					if ( window.__voiceSearchDenyPermission ) {
+						setTimeout( () =>
+							this.onerror?.( {
+								type: 'error',
+								error: 'not-allowed',
+								message: '',
+							} )
+						);
+						return;
+					}
+
 					this.started = true;
 					this.onstart?.( { type: 'start' } );
 				}
@@ -112,6 +125,23 @@ class SpeechRecognition {
 
 					recognition.stop();
 				},
+				fail( error, end ) {
+					const recognition = this.active;
+
+					if ( ! recognition ) {
+						throw new Error( 'recognition has not been started' );
+					}
+
+					recognition.onerror?.( {
+						type: 'error',
+						error,
+						message: '',
+					} );
+
+					if ( end ) {
+						recognition.stop();
+					}
+				},
 			};
 		}, prefixed );
 	}
@@ -128,6 +158,40 @@ class SpeechRecognition {
 			delete window.SpeechRecognition;
 			delete window.webkitSpeechRecognition;
 		} );
+	}
+
+	/**
+	 * Simulates a visitor that denies (or dismisses) the microphone
+	 * permission prompt.
+	 *
+	 * Must be called before navigating to the page under test.
+	 *
+	 * @return {Promise<void>}
+	 */
+	async denyPermission() {
+		await this.page.addInitScript( () => {
+			window.__voiceSearchDenyPermission = true;
+		} );
+	}
+
+	/**
+	 * Emits an error, followed by the end of the recognition session.
+	 *
+	 * Browsers fire `end` in a separate task after `error`. Pass
+	 * `{ end: false }` to only emit the error, so that the gap in between can
+	 * be tested.
+	 *
+	 * @param {string}  error         Error code, e.g. `network` or `no-speech`.
+	 * @param {Object}  [options]     Options.
+	 * @param {boolean} [options.end] Whether to also end the session.
+	 * @return {Promise<void>}
+	 */
+	async fail( error, { end = true } = {} ) {
+		await this.page.evaluate(
+			( [ code, shouldEnd ] ) =>
+				window.__voiceSearchSpeechRecognition.fail( code, shouldEnd ),
+			[ error, end ]
+		);
 	}
 
 	/**

@@ -194,4 +194,124 @@ test.describe( 'Voice Search', () => {
 		// then submits the search form automatically.
 		await page.waitForURL( /[?&]s=Hello\+world/, { timeout: 30_000 } );
 	} );
+
+	test.describe( 'without a recognized query', () => {
+		// The form is submitted 100ms after recognition ends, so give it
+		// plenty of time to (incorrectly) do so before checking.
+		const SUBMIT_GRACE_PERIOD = 1000;
+
+		test.beforeEach( async ( { page } ) => {
+			await page.addInitScript( () => {
+				window.__voiceSearchSubmissions = 0;
+				document.addEventListener(
+					'submit',
+					() => window.__voiceSearchSubmissions++,
+					true
+				);
+			} );
+		} );
+
+		async function expectNoSearch( page, url ) {
+			await page.waitForTimeout( SUBMIT_GRACE_PERIOD );
+
+			expect( page.url() ).toBe( url );
+			expect(
+				await page.evaluate( () => window.__voiceSearchSubmissions )
+			).toBe( 0 );
+		}
+
+		test( 'does not search when microphone access is denied', async ( {
+			page,
+			speechRecognition,
+		} ) => {
+			await speechRecognition.mock();
+			await speechRecognition.denyPermission();
+			await page.goto( postLink );
+
+			const form = page.locator( `form.${ FORM_CLASS }` );
+			const input = form.locator( 'input[name="s"]' );
+			const button = form.locator( '.voice-search-button' );
+
+			await input.fill( 'typed query' );
+			await button.click();
+
+			await expect( button ).not.toHaveClass( /listening/ );
+			await expect( input ).toHaveValue( 'typed query' );
+			await expect( input ).toHaveAttribute( 'placeholder', PLACEHOLDER );
+			await expectNoSearch( page, postLink );
+		} );
+
+		test( 'does not search when nothing was said', async ( {
+			page,
+			speechRecognition,
+		} ) => {
+			await speechRecognition.mock();
+			await page.goto( postLink );
+
+			const form = page.locator( `form.${ FORM_CLASS }` );
+			const input = form.locator( 'input[name="s"]' );
+			const button = form.locator( '.voice-search-button' );
+
+			await input.fill( 'typed query' );
+			await button.click();
+			await expect( input ).toHaveValue( '' );
+
+			await speechRecognition.stopListening();
+
+			await expect( button ).not.toHaveClass( /listening/ );
+			await expect( input ).toHaveValue( 'typed query' );
+			await expectNoSearch( page, postLink );
+		} );
+
+		test( 'does not search after a recognition error', async ( {
+			page,
+			speechRecognition,
+		} ) => {
+			await speechRecognition.mock();
+			await page.goto( postLink );
+
+			const form = page.locator( `form.${ FORM_CLASS }` );
+			const input = form.locator( 'input[name="s"]' );
+			const button = form.locator( '.voice-search-button' );
+
+			await button.click();
+			await speechRecognition.say( 'hello world' );
+			await speechRecognition.fail( 'network' );
+
+			await expect( button ).not.toHaveClass( /listening/ );
+			// Keep what was recognized so far, but let the visitor submit it.
+			await expect( input ).toHaveValue( 'Hello world' );
+			await expectNoSearch( page, postLink );
+		} );
+
+		test( 'handles clicks between an error and the end of the session', async ( {
+			page,
+			speechRecognition,
+		} ) => {
+			const pageErrors = [];
+			page.on( 'pageerror', ( error ) => pageErrors.push( error ) );
+
+			await speechRecognition.mock();
+			await page.goto( postLink );
+
+			const form = page.locator( `form.${ FORM_CLASS }` );
+			const button = form.locator( '.voice-search-button' );
+
+			await button.click();
+			await speechRecognition.fail( 'network', { end: false } );
+			await expect( button ).not.toHaveClass( /listening/ );
+
+			// The session is still active until `end` fires, so this must
+			// stop it instead of trying to start a new one.
+			await button.click();
+
+			expect( await speechRecognition.isListening() ).toBe( false );
+			expect( pageErrors ).toEqual( [] );
+
+			// Afterwards, a new session can be started as usual.
+			await button.click();
+			await expect( button ).toHaveClass( /listening/ );
+			expect( await speechRecognition.isListening() ).toBe( true );
+		} );
+	} );
 } );
