@@ -6,13 +6,13 @@
  *
  * Plugin Name: Voice Search
  * Plugin URI:  https://github.com/swissspidy/voice-search
- * Description: Allows visitors using Google Chrome to search the site using their voice.
+ * Description: Allows visitors to search the site using their voice.
  * Version:     1.4.3
  * Author:      Pascal Birchler
  * Author URI:  https://pascalbirchler.com
  * License:     GPLv2+
  * Text Domain: voice-search
- * Requires at least: 5.0
+ * Requires at least: 5.7
  * Requires PHP: 7.4
  */
 
@@ -41,5 +41,7 @@ if ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 }
 
 require_once __DIR__ . '/inc/namespace.php';
+
+register_activation_hook( __FILE__, 'VoiceSearch\activate' );
 
 VoiceSearch\bootstrap();

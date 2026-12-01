@@ -2,7 +2,7 @@
 Contributors:      swissspidy
 Donate link:       https://pascalbirchler.com
 Tags:              voice, search, speech, recognition
-Requires at least: 5.0
+Requires at least: 5.7
 Tested up to:      7.2
 Requires PHP:      7.4
 Stable tag:        1.4.3
