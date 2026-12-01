@@ -31,7 +31,7 @@ See [this blog post](https://spinpress.com/wordpress-web-speech-api/ "Enabling V
 
 There could be many reasons for this:
 
-* You'e not using Google Chrome (check out the browser support [here](http://caniuse.com/#feat=web-speech))
+* Your browser doesn't support the Speech Recognition API (check out the browser support [here](https://caniuse.com/speech-recognition))
 * Your theme doesn't use the `get_search_form()` function properly. The plugin relies on the default search form markup
 * Your theme does some CSS things that prevents the microphone button from being displayed.
 

@@ -1,7 +1,8 @@
 /**
  * Helper for driving a fake Web Speech API implementation from tests.
  *
- * Browsers only expose `webkitSpeechRecognition` when they can talk to a real
+ * Browsers only expose `SpeechRecognition` (or the prefixed
+ * `webkitSpeechRecognition`) when they can talk to a real
  * speech recognition service, which is never the case in an automated browser.
  * The plugin only ever talks to the API through a handful of methods and
  * events, so tests replace the constructor with a fake one that can be
@@ -19,12 +20,18 @@ class SpeechRecognition {
 	/**
 	 * Installs the fake speech recognition implementation.
 	 *
+	 * By default the constructor is exposed as `webkitSpeechRecognition`, like
+	 * in Chromium. Pass `{ prefixed: false }` to only expose the standard
+	 * `SpeechRecognition` constructor, like in Firefox.
+	 *
 	 * Must be called before navigating to the page under test.
 	 *
+	 * @param {Object}  [options]          Options.
+	 * @param {boolean} [options.prefixed] Whether to use the prefixed name.
 	 * @return {Promise<void>}
 	 */
-	async mock() {
-		await this.page.addInitScript( () => {
+	async mock( { prefixed = true } = {} ) {
+		await this.page.addInitScript( ( usePrefix ) => {
 			const instances = [];
 
 			class SpeechRecognitionMock {
@@ -64,7 +71,14 @@ class SpeechRecognition {
 				}
 			}
 
-			window.webkitSpeechRecognition = SpeechRecognitionMock;
+			delete window.SpeechRecognition;
+			delete window.webkitSpeechRecognition;
+
+			if ( usePrefix ) {
+				window.webkitSpeechRecognition = SpeechRecognitionMock;
+			} else {
+				window.SpeechRecognition = SpeechRecognitionMock;
+			}
 
 			window.__voiceSearchSpeechRecognition = {
 				// The instance that is currently listening, if any.
@@ -100,7 +114,7 @@ class SpeechRecognition {
 					recognition.stop();
 				},
 			};
-		} );
+		}, prefixed );
 	}
 
 	/**
@@ -112,6 +126,7 @@ class SpeechRecognition {
 	 */
 	async disable() {
 		await this.page.addInitScript( () => {
+			delete window.SpeechRecognition;
 			delete window.webkitSpeechRecognition;
 		} );
 	}

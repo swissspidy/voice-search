@@ -123,6 +123,25 @@ test.describe( 'Voice Search', () => {
 		expect( await speechRecognition.isListening() ).toBe( true );
 	} );
 
+	test( 'supports the unprefixed Speech Recognition API', async ( {
+		page,
+		speechRecognition,
+	} ) => {
+		// Firefox only exposes the standard `SpeechRecognition` constructor.
+		await speechRecognition.mock( { prefixed: false } );
+		await page.goto( postLink );
+
+		const form = page.locator( `form.${ FORM_CLASS }` );
+		const input = form.locator( 'input[name="s"]' );
+
+		await form.locator( '.voice-search-button' ).click();
+		expect( await speechRecognition.isListening() ).toBe( true );
+
+		await speechRecognition.say( 'hello firefox' );
+
+		await expect( input ).toHaveValue( 'Hello firefox' );
+	} );
+
 	test( 'fills the search field with the capitalized transcript', async ( {
 		page,
 		speechRecognition,
