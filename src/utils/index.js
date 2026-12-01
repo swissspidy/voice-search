@@ -17,14 +17,66 @@ export function capitalize( str ) {
 	return str.length ? str[ 0 ].toUpperCase() + str.slice( 1 ) : str;
 }
 
-export function getNumber( number ) {
-	number = parseInt( number, 10 );
-	return isNaN( number ) || number === null || typeof number === 'undefined'
-		? 0
-		: number;
+const PATIENCE = 3;
+
+/**
+ * Parses a CSS pixel value such as `1.5px`.
+ *
+ * @param {string} value CSS value.
+ * @return {number} Number of pixels, or 0.
+ */
+function toPixels( value ) {
+	const pixels = parseFloat( value );
+	return isNaN( pixels ) ? 0 : pixels;
 }
 
-const PATIENCE = 3;
+/**
+ * Sizes the microphone button and places it at the end of the search field.
+ *
+ * The button is absolutely positioned within the search form, so its position
+ * depends on where the search field is within the form. Since that can change
+ * at any time, this is called again whenever the layout changes.
+ *
+ * Uses regular inline styles (no `!important`), so that themes can still
+ * override them if needed.
+ *
+ * @param {HTMLElement}       wrapper Search form, the button's containing block.
+ * @param {HTMLInputElement}  input   Search field.
+ * @param {HTMLButtonElement} button  Microphone button.
+ */
+export function positionButton( wrapper, input, button ) {
+	const inputRect = input.getBoundingClientRect();
+
+	// The search field is not rendered (yet), e.g. in a collapsed menu.
+	if ( ! inputRect.width || ! inputRect.height ) {
+		return;
+	}
+
+	const wrapperRect = wrapper.getBoundingClientRect();
+	const wrapperStyle = window.getComputedStyle( wrapper );
+	const isRtl = wrapperStyle.direction === 'rtl';
+
+	// Absolute positioning is relative to the padding box of the form,
+	// while the bounding rectangles include its border.
+	const top =
+		inputRect.top -
+		wrapperRect.top -
+		toPixels( wrapperStyle.borderTopWidth );
+	const inlineEnd = isRtl
+		? inputRect.left -
+			wrapperRect.left -
+			toPixels( wrapperStyle.borderLeftWidth )
+		: wrapperRect.right -
+			toPixels( wrapperStyle.borderRightWidth ) -
+			inputRect.right;
+
+	const buttonSize = Math.round( 0.8 * inputRect.height );
+
+	button.style.width = `${ buttonSize }px`;
+	button.style.height = `${ buttonSize }px`;
+	button.style.top = `${ top + ( inputRect.height - buttonSize ) / 2 }px`;
+	button.style.insetInlineEnd = `${ inlineEnd }px`;
+}
 
 /**
  * Returns the browser's Speech Recognition constructor, if any.
@@ -43,18 +95,11 @@ export function initializeVoiceSearch(
 	speechInputWrapper,
 	SpeechRecognition = getSpeechRecognition()
 ) {
-	// Ensure search form is visible so we can calculate the sizes
-	const speechInputWrapperStyle = speechInputWrapper.style.cssText || '';
-	speechInputWrapper.style.display = 'block !important';
-
 	// Find the search input
 	const inputEl =
 		speechInputWrapper.querySelector( 'input[name=s]' ) ||
 		speechInputWrapper.querySelector( 'input[name=search]' );
 	if ( null === inputEl ) {
-		// Reset form style again.
-		speechInputWrapper.style.cssText = speechInputWrapperStyle;
-
 		return;
 	}
 
@@ -90,44 +135,22 @@ export function initializeVoiceSearch(
 	microphoneIcon.innerHTML = MICROPOHNE;
 	voiceSearchButton.appendChild( microphoneIcon );
 
-	// Size and position the microphone button.
-	// TODO: Use IntersectionObserver in case the form is initially hidden
-	// Example: Search form in Twenty Twenty.
-	const wrapperPosition = speechInputWrapper.getBoundingClientRect();
-	const inputPosition = inputEl.getBoundingClientRect();
-	const relativePosition = {
-		top: inputPosition.top - wrapperPosition.top,
-		right: inputPosition.right - wrapperPosition.right,
-		bottom: inputPosition.bottom - wrapperPosition.bottom,
-		left: inputPosition.left - wrapperPosition.left,
-	};
-
-	const inputHeight = getNumber( inputEl.offsetHeight );
-	const buttonSize = getNumber( 0.8 * inputHeight );
-	const buttonOffsetTop =
-		getNumber( 0.1 * inputHeight ) +
-		getNumber(
-			window
-				.getComputedStyle( speechInputWrapper )
-				.getPropertyValue( 'padding-top' )
-		);
-
-	voiceSearchButton.style.cssText = `
-		top: ${ buttonOffsetTop + relativePosition.top }px;
-		height: ${ buttonSize }px !important;
-		width: ${ buttonSize }px !important;
-		right: ${ Math.abs( relativePosition.right ) }px !important;
-	`;
-
-	if ( document.documentElement.dir === 'rtl' ) {
-		voiceSearchButton.style.right = null;
-		voiceSearchButton.style.left = `left: ${ relativePosition.left }px !important;`;
-	}
-
 	speechInputWrapper.appendChild( voiceSearchButton );
 
-	// Reset form style again.
-	speechInputWrapper.cssText = speechInputWrapperStyle;
+	positionButton( speechInputWrapper, inputEl, voiceSearchButton );
+
+	// Keep the button in place when the layout changes, e.g. when the window
+	// is resized or a search form that was initially hidden becomes visible.
+	const reposition = () =>
+		positionButton( speechInputWrapper, inputEl, voiceSearchButton );
+
+	if ( 'ResizeObserver' in window ) {
+		const resizeObserver = new window.ResizeObserver( reposition );
+		resizeObserver.observe( speechInputWrapper );
+		resizeObserver.observe( inputEl );
+	}
+
+	window.addEventListener( 'resize', reposition );
 
 	// Setup recognition
 	let finalTranscript = '';

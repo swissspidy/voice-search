@@ -1,0 +1,190 @@
+/**
+ * Internal dependencies
+ */
+const { test, expect } = require( '../fixtures' );
+
+const FORM_CLASS = 'voice-search-position-form';
+const HIDDEN_FORM_CLASS = 'voice-search-hidden-form';
+
+const POST_CONTENT = `<!-- wp:search {"label":"Search","showLabel":false,"buttonText":"Search","className":"${ FORM_CLASS }"} /-->`;
+
+// A plain search form that is not rendered initially, like search forms in
+// collapsed menus or modals.
+const HIDDEN_POST_CONTENT = `<!-- wp:html -->
+<form role="search" class="${ HIDDEN_FORM_CLASS }" style="display:none"><input type="search" name="s" style="height:40px"></form>
+<!-- /wp:html -->`;
+
+// Allow for sub-pixel rounding.
+const TOLERANCE = 1.5;
+
+/**
+ * Returns the bounding boxes of the search field and the microphone button.
+ *
+ * @param {import('@playwright/test').Locator} form Search form.
+ * @return {Promise<{input: DOMRect, button: DOMRect}>} Bounding boxes.
+ */
+async function getBoxes( form ) {
+	return form.evaluate( ( el ) => {
+		const toJSON = ( rect ) => ( {
+			top: rect.top,
+			right: rect.right,
+			bottom: rect.bottom,
+			left: rect.left,
+			width: rect.width,
+			height: rect.height,
+		} );
+
+		return {
+			input: toJSON(
+				el.querySelector( 'input[name="s"]' ).getBoundingClientRect()
+			),
+			button: toJSON(
+				el
+					.querySelector( '.voice-search-button' )
+					.getBoundingClientRect()
+			),
+		};
+	} );
+}
+
+/**
+ * Asserts that the button sits at the end of the search field and is
+ * vertically centered within it.
+ *
+ * @param {import('@playwright/test').Locator} form       Search form.
+ * @param {Object}                             [opts]     Options.
+ * @param {boolean}                            [opts.rtl] Whether the page is RTL.
+ */
+async function expectButtonInsideField( form, { rtl = false } = {} ) {
+	await expect
+		.poll( async () => {
+			const { input, button } = await getBoxes( form );
+
+			const inputCenter = input.top + input.height / 2;
+			const buttonCenter = button.top + button.height / 2;
+			const endOffset = rtl
+				? button.left - input.left
+				: input.right - button.right;
+
+			return (
+				button.height > 0 &&
+				Math.abs( button.height - 0.8 * input.height ) <= TOLERANCE &&
+				Math.abs( buttonCenter - inputCenter ) <= TOLERANCE &&
+				Math.abs( endOffset ) <= TOLERANCE
+			);
+		} )
+		.toBe( true );
+}
+
+test.describe( 'Button position', () => {
+	let postLink;
+	let hiddenPostLink;
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		const post = await requestUtils.createPost( {
+			title: 'Voice Search Position',
+			content: POST_CONTENT,
+			status: 'publish',
+		} );
+
+		postLink = post.link;
+
+		const hiddenPost = await requestUtils.createPost( {
+			title: 'Voice Search Hidden Form',
+			content: HIDDEN_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		hiddenPostLink = hiddenPost.link;
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllPosts();
+	} );
+
+	test.beforeEach( async ( { speechRecognition } ) => {
+		await speechRecognition.mock();
+	} );
+
+	test( 'places the button at the end of the search field', async ( {
+		page,
+	} ) => {
+		await page.goto( postLink );
+
+		await expectButtonInsideField( page.locator( `form.${ FORM_CLASS }` ) );
+	} );
+
+	test( 'does not use !important inline styles', async ( { page } ) => {
+		await page.goto( postLink );
+
+		const style = await page
+			.locator( `form.${ FORM_CLASS } .voice-search-button` )
+			.getAttribute( 'style' );
+
+		expect( style ).not.toContain( 'important' );
+	} );
+
+	test( 'follows the search field when the window is resized', async ( {
+		page,
+	} ) => {
+		await page.goto( postLink );
+
+		const form = page.locator( `form.${ FORM_CLASS }` );
+		await expectButtonInsideField( form );
+
+		await page.setViewportSize( { width: 360, height: 640 } );
+		await expectButtonInsideField( form );
+
+		await page.setViewportSize( { width: 1280, height: 720 } );
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'follows the search field when its size changes', async ( {
+		page,
+	} ) => {
+		await page.goto( postLink );
+
+		const form = page.locator( `form.${ FORM_CLASS }` );
+		await expectButtonInsideField( form );
+
+		await page.addStyleTag( {
+			content: `.${ FORM_CLASS } input[name="s"] { height: 80px; font-size: 30px; }`,
+		} );
+
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'places the button once a hidden search form is shown', async ( {
+		page,
+	} ) => {
+		await page.goto( hiddenPostLink );
+
+		const form = page.locator( `form.${ HIDDEN_FORM_CLASS }` );
+		await expect( form ).toBeHidden();
+
+		await form.evaluate( ( el ) => ( el.style.display = '' ) );
+
+		await expect( form ).toBeVisible();
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'places the button at the start of the field in RTL', async ( {
+		page,
+	} ) => {
+		// Switch the page direction before the plugin initializes, which
+		// happens on `DOMContentLoaded`.
+		await page.addInitScript( () => {
+			document.addEventListener( 'readystatechange', () => {
+				if ( document.readyState === 'interactive' ) {
+					document.documentElement.dir = 'rtl';
+				}
+			} );
+		} );
+
+		await page.goto( postLink );
+
+		await expectButtonInsideField( page.locator( `form.${ FORM_CLASS }` ), {
+			rtl: true,
+		} );
+	} );
+} );
