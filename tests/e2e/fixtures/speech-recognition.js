@@ -46,6 +46,19 @@ class SpeechRecognition {
 						throw new Error( 'recognition has already started' );
 					}
 
+					// Like a browser where microphone access was denied:
+					// `error` fires, but the session never starts.
+					if ( window.__voiceSearchDenyPermission ) {
+						setTimeout( () =>
+							this.onerror?.( {
+								type: 'error',
+								error: 'not-allowed',
+								message: '',
+							} )
+						);
+						return;
+					}
+
 					this.started = true;
 					this.onstart?.( { type: 'start' } );
 				}
@@ -99,6 +112,20 @@ class SpeechRecognition {
 
 					recognition.stop();
 				},
+				fail( error ) {
+					const recognition = this.active;
+
+					if ( ! recognition ) {
+						throw new Error( 'recognition has not been started' );
+					}
+
+					recognition.onerror?.( {
+						type: 'error',
+						error,
+						message: '',
+					} );
+					recognition.stop();
+				},
 			};
 		} );
 	}
@@ -114,6 +141,33 @@ class SpeechRecognition {
 		await this.page.addInitScript( () => {
 			delete window.webkitSpeechRecognition;
 		} );
+	}
+
+	/**
+	 * Simulates a visitor that denies (or dismisses) the microphone
+	 * permission prompt.
+	 *
+	 * Must be called before navigating to the page under test.
+	 *
+	 * @return {Promise<void>}
+	 */
+	async denyPermission() {
+		await this.page.addInitScript( () => {
+			window.__voiceSearchDenyPermission = true;
+		} );
+	}
+
+	/**
+	 * Emits an error, followed by the end of the recognition session.
+	 *
+	 * @param {string} error Error code, e.g. `network` or `no-speech`.
+	 * @return {Promise<void>}
+	 */
+	async fail( error ) {
+		await this.page.evaluate(
+			( code ) => window.__voiceSearchSpeechRecognition.fail( code ),
+			error
+		);
 	}
 
 	/**
