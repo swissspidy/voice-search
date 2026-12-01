@@ -156,7 +156,7 @@ export function initializeVoiceSearch(
 
 	speechInputWrapper.appendChild( voiceSearchButton );
 
-	// Announces errors to screen reader users.
+	// Shows and announces why voice search did not work.
 	const statusMessage = document.createElement( 'span' );
 	statusMessage.setAttribute( 'class', 'voice-search-status' );
 	statusMessage.setAttribute( 'role', 'status' );
@@ -273,8 +273,10 @@ export function initializeVoiceSearch(
 	}
 
 	// Shows why voice search did not work, both in the search field's
-	// placeholder and for screen readers, until the visitor tries again or
-	// starts typing.
+	// placeholder and in a status message below the form (which is also
+	// announced by screen readers), until the visitor tries again or starts
+	// typing. The placeholder alone is not enough, as it is hidden whenever
+	// the field is not empty.
 	function showError( message ) {
 		if ( placeholderBeforeError === null ) {
 			placeholderBeforeError = inputEl.placeholder;

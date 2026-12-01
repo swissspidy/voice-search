@@ -179,6 +179,33 @@ test.describe( 'Keyboard and feedback', () => {
 		await expect( form.getByRole( 'status' ) ).toHaveText( '' );
 	} );
 
+	test( 'shows the error visibly when the search field is not empty', async ( {
+		page,
+		speechRecognition,
+	} ) => {
+		await speechRecognition.denyPermission();
+		await page.goto( postLink );
+
+		const form = page.locator( `form.${ FORM_CLASS }` );
+		const input = form.locator( 'input[name="s"]' );
+
+		await input.fill( 'typed query' );
+		await form.locator( '.voice-search-button' ).click();
+
+		// The typed query is kept, which hides the placeholder, so the message
+		// has to be shown elsewhere.
+		await expect( input ).toHaveValue( 'typed query' );
+
+		const status = form.getByRole( 'status' );
+		await expect( status ).toHaveText( 'Microphone access is not allowed' );
+		await expect( status ).toBeVisible();
+
+		// Not just technically visible, like visually hidden text (1x1px).
+		const box = await status.boundingBox();
+		expect( box.width ).toBeGreaterThan( 20 );
+		expect( box.height ).toBeGreaterThan( 8 );
+	} );
+
 	test( 'explains when the language is not supported', async ( {
 		page,
 		speechRecognition,
