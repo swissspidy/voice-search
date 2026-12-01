@@ -12,7 +12,7 @@
  * Author URI:  https://pascalbirchler.com
  * License:     GPLv2+
  * Text Domain: voice-search
- * Requires at least: 5.0
+ * Requires at least: 5.7
  * Requires PHP: 7.4
  */
 

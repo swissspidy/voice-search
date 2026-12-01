@@ -76,11 +76,7 @@ function render_activation_notice() {
 } )();
 JS;
 
-	if ( function_exists( 'wp_print_inline_script_tag' ) ) {
-		wp_print_inline_script_tag( $script );
-	} else {
-		echo '<script>' . $script . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	}
+	wp_print_inline_script_tag( $script );
 }
 
 /**
