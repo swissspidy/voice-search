@@ -22,11 +22,21 @@ domReady( () => {
 	// Get all search forms.
 	// Since WordPress 7.2, the Search block can render a `<search>` landmark
 	// wrapping a plain `<form>` without a `role` attribute.
-	const speechInputWrappers = document.querySelectorAll(
-		'form[role=search],search form,form[class=searchform],form[id=searchform],input.search-field'
+	const elements = document.querySelectorAll(
+		'form[role=search],search form,form.searchform,form#searchform,input.search-field'
 	);
 
-	[ ...speechInputWrappers ].forEach( ( speechInputWrapper ) => {
+	// A search field on its own stands for the form it belongs to. A form
+	// can match more than one selector, so only initialize it once.
+	const speechInputWrappers = new Set(
+		[ ...elements ]
+			.map( ( element ) =>
+				element.matches( 'input' ) ? element.form : element
+			)
+			.filter( Boolean )
+	);
+
+	speechInputWrappers.forEach( ( speechInputWrapper ) => {
 		initializeVoiceSearch( speechInputWrapper, SpeechRecognition );
 	} );
 } );

@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 
 // Courtesy of Material icons.
-const MICROPOHNE = `
+const MICROPHONE = `
 <svg xmlns="http://www.w3.org/2000/svg" height="30" viewBox="0 0 24 24" width="30">
 	<path d="M0 0h24v24H0z" fill="none"/>
 	<path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
@@ -133,22 +133,14 @@ export function initializeVoiceSearch(
 	speechInputWrapper.classList.add( 'voice-search-wrapper' );
 	inputEl.classList.add( 'voice-search-input' );
 
-	// Pressing enter should submit the search, not press the voice search button
-	speechInputWrapper.addEventListener(
-		'keypress',
-		( e ) => {
-			if ( e.keyCode && e.keyCode === 13 ) {
-				speechInputWrapper.submit();
-				return false;
-			}
-		},
-		{ capture: true }
-	);
-
 	// Add some markup to the search form
 
 	const voiceSearchButton = document.createElement( 'button' );
 	voiceSearchButton.setAttribute( 'class', 'voice-search-button' );
+	// Not a submit button, so that pressing Enter in the search field still
+	// submits the search, and pressing Enter on the button starts listening.
+	voiceSearchButton.setAttribute( 'type', 'button' );
+	voiceSearchButton.setAttribute( 'aria-pressed', 'false' );
 
 	const screenReaderText = document.createElement( 'span' );
 	screenReaderText.setAttribute( 'class', 'voice-search-screen-reader-text' );
@@ -159,10 +151,16 @@ export function initializeVoiceSearch(
 
 	const microphoneIcon = document.createElement( 'span' );
 	microphoneIcon.setAttribute( 'class', 'voice-search-mic' );
-	microphoneIcon.innerHTML = MICROPOHNE;
+	microphoneIcon.innerHTML = MICROPHONE;
 	voiceSearchButton.appendChild( microphoneIcon );
 
 	speechInputWrapper.appendChild( voiceSearchButton );
+
+	// Shows and announces why voice search did not work.
+	const statusMessage = document.createElement( 'span' );
+	statusMessage.setAttribute( 'class', 'voice-search-status' );
+	statusMessage.setAttribute( 'role', 'status' );
+	speechInputWrapper.appendChild( statusMessage );
 
 	positionButton( speechInputWrapper, inputEl, voiceSearchButton );
 
@@ -233,6 +231,7 @@ export function initializeVoiceSearch(
 	let oldPlaceholder = null;
 	let previousValue = '';
 	let hasError = false;
+	let placeholderBeforeError = null;
 	const recognition = new SpeechRecognition();
 	recognition.continuous = true;
 
@@ -247,6 +246,7 @@ export function initializeVoiceSearch(
 		inputEl.placeholder = __( 'Start Talking…', 'voice-search' );
 		recognizing = true;
 		voiceSearchButton.classList.add( 'listening' );
+		voiceSearchButton.setAttribute( 'aria-pressed', 'true' );
 		restartTimer();
 		clearTimeout( submitTimeout );
 	};
@@ -260,6 +260,7 @@ export function initializeVoiceSearch(
 	function stopListening() {
 		clearTimeout( timeout );
 		voiceSearchButton.classList.remove( 'listening' );
+		voiceSearchButton.setAttribute( 'aria-pressed', 'false' );
 		if ( oldPlaceholder !== null ) {
 			inputEl.placeholder = oldPlaceholder;
 			oldPlaceholder = null;
@@ -271,9 +272,60 @@ export function initializeVoiceSearch(
 		}
 	}
 
-	recognition.onerror = () => {
+	// Shows why voice search did not work, both in the search field's
+	// placeholder and in a status message below the form (which is also
+	// announced by screen readers), until the visitor tries again or starts
+	// typing. The placeholder alone is not enough, as it is hidden whenever
+	// the field is not empty.
+	function showError( message ) {
+		if ( placeholderBeforeError === null ) {
+			placeholderBeforeError = inputEl.placeholder;
+		}
+		inputEl.placeholder = message;
+		statusMessage.textContent = message;
+	}
+
+	function clearError() {
+		if ( placeholderBeforeError !== null ) {
+			inputEl.placeholder = placeholderBeforeError;
+			placeholderBeforeError = null;
+		}
+		statusMessage.textContent = '';
+	}
+
+	inputEl.addEventListener( 'input', clearError );
+
+	recognition.onerror = ( event ) => {
 		hasError = true;
 		stopListening();
+
+		switch ( event.error ) {
+			// The visitor stopped it, or simply did not say anything.
+			case 'aborted':
+			case 'no-speech':
+				break;
+			case 'not-allowed':
+			case 'service-not-allowed':
+				showError(
+					__( 'Microphone access is not allowed', 'voice-search' )
+				);
+				break;
+			case 'language-not-supported':
+				showError(
+					__(
+						'Voice search is not available in this language',
+						'voice-search'
+					)
+				);
+				break;
+			default:
+				showError(
+					__(
+						'Voice search is not available right now',
+						'voice-search'
+					)
+				);
+		}
 	};
 
 	recognition.onend = () => {
@@ -317,6 +369,7 @@ export function initializeVoiceSearch(
 				recognition.stop();
 				return;
 			}
+			clearError();
 			previousValue = inputEl.value;
 			hasError = false;
 			inputEl.value = finalTranscript = '';

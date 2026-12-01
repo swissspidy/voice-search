@@ -237,7 +237,10 @@ test.describe( 'Voice Search', () => {
 
 			await expect( button ).not.toHaveClass( /listening/ );
 			await expect( input ).toHaveValue( 'typed query' );
-			await expect( input ).toHaveAttribute( 'placeholder', PLACEHOLDER );
+			await expect( input ).toHaveAttribute(
+				'placeholder',
+				'Microphone access is not allowed'
+			);
 			await expectNoSearch( page, postLink );
 		} );
 
