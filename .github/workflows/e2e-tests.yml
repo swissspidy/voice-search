@@ -52,7 +52,7 @@ jobs:
                   echo "EXPECTED_WP_VERSION=${{ matrix.wp }}" >> "$GITHUB_ENV"
 
             - name: Install Playwright browsers
-              run: npx playwright install --with-deps chromium
+              run: npx playwright install --with-deps chromium firefox
 
             - name: Build plugin
               run: npm run build

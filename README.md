@@ -2,7 +2,7 @@
 
 WordPress plugin that allows visitors to search the site using their voice.
 
-Relies on the Speech Recognition API, which is currently only supported by Chrome [according to caniuse.com](https://caniuse.com/speech-recognition).
+Relies on the Speech Recognition API, which is available in Chrome, Edge, Safari, and Firefox 160+ (desktop). The standard `SpeechRecognition` constructor is used where available, with a fallback to the prefixed `webkitSpeechRecognition`. See [MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition#browser_compatibility) for current browser support.
 
 ## Development
 
@@ -47,9 +47,14 @@ The site is started automatically, but it can also be launched separately with
 environment, so `.wp-env.json` disables the separate tests environment and
 serves the development one on the port Playwright expects.
 
-Browsers never expose the Speech Recognition API to an automated session, so the
-tests install a fake `webkitSpeechRecognition` implementation that can be driven
-from the test. See `tests/e2e/fixtures/speech-recognition.js`.
+The tests run in both Chromium and Firefox. Install the browsers with
+`npx playwright install chromium firefox`.
+
+Automated browsers have no microphone or speech service to talk to, so the
+tests replace the Speech Recognition API with a fake implementation that can be
+driven from the test. It can be installed under the prefixed
+`webkitSpeechRecognition` name or the standard `SpeechRecognition` name. See
+`tests/e2e/fixtures/speech-recognition.js`.
 
 Set `COLLECT_COVERAGE=true` to additionally collect code coverage for the
 plugin's scripts and styles. The report is written to `artifacts/e2e-coverage`.

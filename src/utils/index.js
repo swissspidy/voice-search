@@ -26,7 +26,23 @@ export function getNumber( number ) {
 
 const PATIENCE = 3;
 
-export function initializeVoiceSearch( speechInputWrapper ) {
+/**
+ * Returns the browser's Speech Recognition constructor, if any.
+ *
+ * Prefers the standard `SpeechRecognition` constructor (Chrome and Edge 139+,
+ * Firefox 160+) and falls back to the prefixed `webkitSpeechRecognition`,
+ * which is all that Safari and older Chromium versions provide.
+ *
+ * @return {(new () => SpeechRecognition)|undefined} Speech Recognition constructor.
+ */
+export function getSpeechRecognition() {
+	return window.SpeechRecognition || window.webkitSpeechRecognition;
+}
+
+export function initializeVoiceSearch(
+	speechInputWrapper,
+	SpeechRecognition = getSpeechRecognition()
+) {
 	// Ensure search form is visible so we can calculate the sizes
 	const speechInputWrapperStyle = speechInputWrapper.style.cssText || '';
 	speechInputWrapper.style.display = 'block !important';
@@ -121,7 +137,7 @@ export function initializeVoiceSearch( speechInputWrapper ) {
 	let oldPlaceholder = null;
 	let previousValue = '';
 	let hasError = false;
-	const recognition = new window.webkitSpeechRecognition();
+	const recognition = new SpeechRecognition();
 	recognition.continuous = true;
 
 	function restartTimer() {

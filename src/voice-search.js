@@ -9,11 +9,13 @@
 
 import domReady from '@wordpress/dom-ready';
 
-import { initializeVoiceSearch } from './utils';
+import { getSpeechRecognition, initializeVoiceSearch } from './utils';
 import './voice-search.css';
 
 domReady( () => {
-	if ( ! ( 'webkitSpeechRecognition' in window ) ) {
+	const SpeechRecognition = getSpeechRecognition();
+
+	if ( ! SpeechRecognition ) {
 		return;
 	}
 
@@ -25,6 +27,6 @@ domReady( () => {
 	);
 
 	[ ...speechInputWrappers ].forEach( ( speechInputWrapper ) => {
-		initializeVoiceSearch( speechInputWrapper );
+		initializeVoiceSearch( speechInputWrapper, SpeechRecognition );
 	} );
 } );
