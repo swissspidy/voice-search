@@ -202,6 +202,51 @@ test.describe( 'Button position', () => {
 		await expectButtonInsideField( form );
 	} );
 
+	test( 'follows the search field when only its margin changes', async ( {
+		page,
+	} ) => {
+		await page.goto( flexPostLink );
+
+		const form = page.locator( `form.${ FLEX_FORM_CLASS }` );
+		await expectButtonInsideField( form );
+
+		// Moves the field without resizing it or anything around it.
+		await form
+			.locator( 'input[name="s"]' )
+			.evaluate( ( el ) => ( el.style.margin = '30px 0 0 40px' ) );
+
+		await expectButtonInsideField( form );
+	} );
+
+	test( 'follows the search field after a class change with a transition', async ( {
+		page,
+	} ) => {
+		await page.goto( flexPostLink );
+
+		const form = page.locator( `form.${ FLEX_FORM_CLASS }` );
+		await expectButtonInsideField( form );
+
+		await page.addStyleTag( {
+			content: `.${ FLEX_FORM_CLASS } input { transition: margin 0.3s; }
+				.${ FLEX_FORM_CLASS }.is-moved input { margin-inline-start: 60px !important; }`,
+		} );
+
+		// Wait for the transition to finish, so that the field has moved.
+		await form.evaluate(
+			( el ) =>
+				new Promise( ( resolve ) => {
+					el.querySelector( 'input[name="s"]' ).addEventListener(
+						'transitionend',
+						resolve,
+						{ once: true }
+					);
+					el.classList.add( 'is-moved' );
+				} )
+		);
+
+		await expectButtonInsideField( form );
+	} );
+
 	test( 'follows the search field when its padding changes', async ( {
 		page,
 	} ) => {

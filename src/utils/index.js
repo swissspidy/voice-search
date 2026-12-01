@@ -195,6 +195,31 @@ export function initializeVoiceSearch(
 		}
 	}
 
+	// The field can also move without anything being resized, e.g. when a
+	// script changes its margin or toggles a class on the form. Changes to
+	// the button itself are ignored, as positioning it would otherwise
+	// trigger another round.
+	if ( 'MutationObserver' in window ) {
+		const mutationObserver = new window.MutationObserver( ( mutations ) => {
+			if (
+				mutations.some(
+					( { target } ) => ! voiceSearchButton.contains( target )
+				)
+			) {
+				reposition();
+			}
+		} );
+
+		mutationObserver.observe( speechInputWrapper, {
+			attributes: true,
+			attributeFilter: [ 'style', 'class' ],
+			subtree: true,
+		} );
+	}
+
+	// Class changes often start a CSS transition, so check again once it ends.
+	speechInputWrapper.addEventListener( 'transitionend', reposition );
+
 	window.addEventListener( 'resize', reposition );
 
 	// Setup recognition
