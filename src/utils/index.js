@@ -88,7 +88,7 @@ export function positionButton( wrapper, input, button ) {
 	const top =
 		( inputRect.top - wrapperRect.top ) / scaleY -
 		toPixels( wrapperStyle.borderTopWidth );
-	const inlineEnd = isRtl
+	let inlineEnd = isRtl
 		? ( inputRect.left - wrapperRect.left ) / scaleX -
 			toPixels( wrapperStyle.borderLeftWidth )
 		: ( wrapperRect.right - inputRect.right ) / scaleX -
@@ -103,6 +103,66 @@ export function positionButton( wrapper, input, button ) {
 	const buttonHeight = button.offsetHeight || buttonSize;
 	button.style.top = `${ top + ( inputHeight - buttonHeight ) / 2 }px`;
 	button.style.insetInlineEnd = `${ inlineEnd }px`;
+
+	// Some themes, like Kadence, place a search icon inside the field, right
+	// where the button would go. Move the button next to such elements.
+	for ( let attempt = 0; attempt < 3; attempt++ ) {
+		const buttonRect = button.getBoundingClientRect();
+		const obstacle = findObstacle( wrapper, input, button, buttonRect );
+
+		if ( ! obstacle ) {
+			break;
+		}
+
+		inlineEnd +=
+			( isRtl
+				? obstacle.right - buttonRect.left
+				: buttonRect.right - obstacle.left ) / scaleX;
+		button.style.insetInlineEnd = `${ inlineEnd }px`;
+	}
+}
+
+/**
+ * Finds an element inside the search field that the button overlaps.
+ *
+ * Only considers small elements, like icons. Elements that span most of the
+ * field, like the overlay inputs some live search plugins use, are ignored.
+ *
+ * @param {HTMLElement}       wrapper    Search form.
+ * @param {HTMLInputElement}  input      Search field.
+ * @param {HTMLButtonElement} button     Microphone button.
+ * @param {DOMRect}           buttonRect The button's current position.
+ * @return {DOMRect|undefined} The overlapped element's position, if any.
+ */
+function findObstacle( wrapper, input, button, buttonRect ) {
+	const inputRect = input.getBoundingClientRect();
+	const intersects = ( a, b ) =>
+		Math.min( a.right, b.right ) - Math.max( a.left, b.left ) > 1 &&
+		Math.min( a.bottom, b.bottom ) - Math.max( a.top, b.top ) > 1;
+
+	for ( const element of wrapper.querySelectorAll( '*' ) ) {
+		if (
+			element === input ||
+			button.contains( element ) ||
+			element.contains( input ) ||
+			element.classList.contains( 'voice-search-status' )
+		) {
+			continue;
+		}
+
+		const rect = element.getBoundingClientRect();
+
+		if (
+			rect.width > 0 &&
+			rect.height > 0 &&
+			rect.width < inputRect.width / 2 &&
+			intersects( rect, inputRect ) &&
+			intersects( rect, buttonRect ) &&
+			window.getComputedStyle( element ).visibility !== 'hidden'
+		) {
+			return rect;
+		}
+	}
 }
 
 /**
@@ -122,10 +182,12 @@ export function initializeVoiceSearch(
 	speechInputWrapper,
 	SpeechRecognition = getSpeechRecognition()
 ) {
-	// Find the search input
+	// Find the search input. Some plugins, like Ajax Search Lite, use a
+	// different name, so fall back to the first search field.
 	const inputEl =
 		speechInputWrapper.querySelector( 'input[name=s]' ) ||
-		speechInputWrapper.querySelector( 'input[name=search]' );
+		speechInputWrapper.querySelector( 'input[name=search]' ) ||
+		speechInputWrapper.querySelector( 'input[type=search]:not(:disabled)' );
 	if ( null === inputEl ) {
 		return;
 	}
@@ -219,7 +281,13 @@ export function initializeVoiceSearch(
 	}
 
 	// Class changes often start a CSS transition, so check again once it ends.
-	speechInputWrapper.addEventListener( 'transitionend', reposition );
+	speechInputWrapper.addEventListener( 'transitionend', ( event ) => {
+		// Ignore the button's own transitions, which themes may add to all
+		// buttons, as repositioning would otherwise start another one.
+		if ( ! voiceSearchButton.contains( event.target ) ) {
+			reposition();
+		}
+	} );
 
 	window.addEventListener( 'resize', reposition );
 
@@ -357,6 +425,9 @@ export function initializeVoiceSearch(
 		}
 		finalTranscript = capitalize( finalTranscript );
 		inputEl.value = finalTranscript;
+
+		// Let other scripts, like live search plugins, know about the change.
+		inputEl.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 
 		restartTimer();
 	};

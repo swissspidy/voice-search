@@ -22,8 +22,10 @@ domReady( () => {
 	// Get all search forms.
 	// Since WordPress 7.2, the Search block can render a `<search>` landmark
 	// wrapping a plain `<form>` without a `role` attribute.
+	// Also includes any form with a WordPress search field (`s`), which is
+	// how plugins like GeoDirectory render their search forms.
 	const elements = document.querySelectorAll(
-		'form[role=search],search form,form.searchform,form#searchform,input.search-field'
+		'form[role=search],search form,form.searchform,form#searchform,input.search-field,input[name=s]'
 	);
 
 	// A search field on its own stands for the form it belongs to. A form
@@ -33,7 +35,8 @@ domReady( () => {
 			.map( ( element ) =>
 				element.matches( 'input' ) ? element.form : element
 			)
-			.filter( Boolean )
+			// The admin bar's search form is too small for a microphone button.
+			.filter( ( form ) => form && form.id !== 'adminbarsearch' )
 	);
 
 	speechInputWrappers.forEach( ( speechInputWrapper ) => {

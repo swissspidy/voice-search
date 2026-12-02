@@ -14,6 +14,13 @@ const HIDDEN_POST_CONTENT = `<!-- wp:html -->
 <form role="search" class="${ HIDDEN_FORM_CLASS }" style="display:none"><input type="search" name="s" style="height:40px"></form>
 <!-- /wp:html -->`;
 
+const ICON_FORM_CLASS = 'voice-search-icon-form';
+
+// A theme that places its own search icon inside the end of the field.
+const ICON_POST_CONTENT = `<!-- wp:html -->
+<form role="search" class="${ ICON_FORM_CLASS }" style="position:relative;width:300px"><input type="search" name="s" style="box-sizing:border-box;width:300px;height:40px;margin:0"><span class="theme-search-icon" style="position:absolute;top:8px;right:8px;width:24px;height:24px;background:#000"></span></form>
+<!-- /wp:html -->`;
+
 const FLEX_FORM_CLASS = 'voice-search-flex-form';
 
 // A fixed-size flex form with a label next to a fixed-width search field, so
@@ -89,6 +96,7 @@ test.describe( 'Button position', () => {
 	let postLink;
 	let hiddenPostLink;
 	let flexPostLink;
+	let iconPostLink;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		const post = await requestUtils.createPost( {
@@ -114,6 +122,14 @@ test.describe( 'Button position', () => {
 		} );
 
 		flexPostLink = flexPost.link;
+
+		const iconPost = await requestUtils.createPost( {
+			title: 'Voice Search Icon Form',
+			content: ICON_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		iconPostLink = iconPost.link;
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -305,6 +321,26 @@ test.describe( 'Button position', () => {
 							( input.top + input.height / 2 )
 					) <= TOLERANCE
 				);
+			} )
+			.toBe( true );
+	} );
+
+	test( 'does not cover icons inside the search field', async ( {
+		page,
+	} ) => {
+		await page.goto( iconPostLink );
+
+		const form = page.locator( `form.${ ICON_FORM_CLASS }` );
+		const button = form.locator( '.voice-search-button' );
+		const icon = form.locator( '.theme-search-icon' );
+
+		await expect( button ).toBeVisible();
+
+		await expect
+			.poll( async () => {
+				const buttonBox = await button.boundingBox();
+				const iconBox = await icon.boundingBox();
+				return buttonBox.x + buttonBox.width <= iconBox.x + 1;
 			} )
 			.toBe( true );
 	} );

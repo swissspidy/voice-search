@@ -1,0 +1,91 @@
+name: Compatibility Tests
+
+# Tests Voice Search against the latest versions of popular themes and plugins,
+# as listed in tests/e2e/compat/targets.json. Runs weekly, on demand, and when
+# the compatibility tests themselves change.
+
+on:
+    schedule:
+        # Every Monday.
+        - cron: '17 4 * * 1'
+    workflow_dispatch:
+        inputs:
+            targets:
+                description: 'Space-separated slugs to test (default: all)'
+                required: false
+                default: ''
+    pull_request:
+        paths:
+            - '.github/workflows/compat-tests.yml'
+            - 'bin/compat.js'
+            - 'tests/e2e/compat/**'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    targets:
+        name: 'Prepare'
+        runs-on: ubuntu-latest
+        outputs:
+            targets: ${{ steps.targets.outputs.targets }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: List targets
+              id: targets
+              env:
+                  REQUESTED: ${{ inputs.targets }}
+              run: |
+                  if [ -n "$REQUESTED" ]; then
+                    targets=$(jq -cn --arg r "$REQUESTED" '$r | split(" ") | map(select(length > 0))')
+                  else
+                    targets=$(jq -c '[.[].slug]' tests/e2e/compat/targets.json)
+                  fi
+                  echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+    compat:
+        name: '${{ matrix.target }}'
+        needs: targets
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                target: ${{ fromJson( needs.targets.outputs.targets ) }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Setup Node
+              uses: actions/setup-node@v7
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Install Playwright browsers
+              run: npx playwright install --with-deps chromium
+
+            - name: Build plugin
+              run: npm run build
+
+            - name: Run compatibility tests
+              run: npm run test:compat -- "$TARGET"
+              env:
+                  TARGET: ${{ matrix.target }}
+                  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
+
+            - name: Archive screenshots and failure artifacts
+              uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: compat-${{ matrix.target }}
+                  path: artifacts
+                  if-no-files-found: ignore
