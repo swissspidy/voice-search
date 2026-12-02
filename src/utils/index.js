@@ -105,7 +105,10 @@ export function positionButton( wrapper, input, button ) {
 	button.style.insetInlineEnd = `${ inlineEnd }px`;
 
 	// Some themes, like Kadence, place a search icon inside the field, right
-	// where the button would go. Move the button next to such elements.
+	// where the button would go. Move the button next to such elements, as
+	// long as it still fits inside the field.
+	const defaultInlineEnd = inlineEnd;
+
 	for ( let attempt = 0; attempt < 3; attempt++ ) {
 		const buttonRect = button.getBoundingClientRect();
 		const obstacle = findObstacle( wrapper, input, button, buttonRect );
@@ -114,10 +117,21 @@ export function positionButton( wrapper, input, button ) {
 			break;
 		}
 
-		inlineEnd +=
-			( isRtl
-				? obstacle.right - buttonRect.left
-				: buttonRect.right - obstacle.left ) / scaleX;
+		const shift = isRtl
+			? obstacle.right - buttonRect.left
+			: buttonRect.right - obstacle.left;
+		const fits = isRtl
+			? buttonRect.right + shift <= inputRect.right
+			: buttonRect.left - shift >= inputRect.left;
+
+		if ( ! fits ) {
+			// Better to overlap the obstacle than to end up outside the field.
+			inlineEnd = defaultInlineEnd;
+			button.style.insetInlineEnd = `${ inlineEnd }px`;
+			break;
+		}
+
+		inlineEnd += shift / scaleX;
 		button.style.insetInlineEnd = `${ inlineEnd }px`;
 	}
 }

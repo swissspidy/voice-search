@@ -21,6 +21,14 @@ const ICON_POST_CONTENT = `<!-- wp:html -->
 <form role="search" class="${ ICON_FORM_CLASS }" style="position:relative;width:300px"><input type="search" name="s" style="box-sizing:border-box;width:300px;height:40px;margin:0"><span class="theme-search-icon" style="position:absolute;top:8px;right:8px;width:24px;height:24px;background:#000"></span></form>
 <!-- /wp:html -->`;
 
+const NARROW_FORM_CLASS = 'voice-search-narrow-form';
+
+// A narrow field with an icon at its start, which leaves no room for the
+// button next to the icon inside the field.
+const NARROW_POST_CONTENT = `<!-- wp:html -->
+<form role="search" class="${ NARROW_FORM_CLASS }" style="position:relative;width:100px;overflow:hidden"><input type="search" name="s" style="box-sizing:border-box;width:100px;height:80px;margin:0"><span class="theme-search-icon" style="position:absolute;top:20px;left:0;width:40px;height:40px;background:#000"></span></form>
+<!-- /wp:html -->`;
+
 const FLEX_FORM_CLASS = 'voice-search-flex-form';
 
 // A fixed-size flex form with a label next to a fixed-width search field, so
@@ -97,6 +105,7 @@ test.describe( 'Button position', () => {
 	let hiddenPostLink;
 	let flexPostLink;
 	let iconPostLink;
+	let narrowPostLink;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		const post = await requestUtils.createPost( {
@@ -130,6 +139,14 @@ test.describe( 'Button position', () => {
 		} );
 
 		iconPostLink = iconPost.link;
+
+		const narrowPost = await requestUtils.createPost( {
+			title: 'Voice Search Narrow Form',
+			content: NARROW_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		narrowPostLink = narrowPost.link;
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -343,6 +360,16 @@ test.describe( 'Button position', () => {
 				return buttonBox.x + buttonBox.width <= iconBox.x + 1;
 			} )
 			.toBe( true );
+	} );
+
+	test( 'keeps the button inside the field if there is no room next to an icon', async ( {
+		page,
+	} ) => {
+		await page.goto( narrowPostLink );
+
+		const form = page.locator( `form.${ NARROW_FORM_CLASS }` );
+
+		await expectButtonInsideField( form );
 	} );
 
 	test( 'places the button at the start of the field in RTL', async ( {

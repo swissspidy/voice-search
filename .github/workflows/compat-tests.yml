@@ -19,6 +19,9 @@ on:
             - '.github/workflows/compat-tests.yml'
             - 'bin/compat.js'
             - 'tests/e2e/compat/**'
+            - 'tests/e2e/compat.config.js'
+            - 'tests/e2e/playwright.config.js'
+            - 'tests/e2e/fixtures/**'
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}

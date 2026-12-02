@@ -14,7 +14,12 @@
 /* eslint-disable no-console */
 
 const { execFileSync, spawnSync } = require( 'node:child_process' );
-const { rmSync, writeFileSync } = require( 'node:fs' );
+const {
+	existsSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} = require( 'node:fs' );
 const { join } = require( 'node:path' );
 
 const root = join( __dirname, '..' );
@@ -32,6 +37,25 @@ if ( unknown.length ) {
 		`Available: ${ targets.map( ( { slug } ) => slug ).join( ', ' ) }`
 	);
 	process.exit( 1 );
+}
+
+// Keep any override file a developer already has, and restore it at the end,
+// even if the run is interrupted.
+const originalOverride = existsSync( overridePath )
+	? readFileSync( overridePath )
+	: null;
+
+function restoreOverride() {
+	if ( originalOverride === null ) {
+		rmSync( overridePath, { force: true } );
+	} else {
+		writeFileSync( overridePath, originalOverride );
+	}
+}
+
+process.on( 'exit', restoreOverride );
+for ( const signal of [ 'SIGINT', 'SIGTERM' ] ) {
+	process.on( signal, () => process.exit( 130 ) );
 }
 
 const selected = requested.length
@@ -115,7 +139,6 @@ for ( const target of selected ) {
 }
 
 stopEnvironment();
-rmSync( overridePath, { force: true } );
 
 console.log( '\nCompatibility results:\n' );
 for ( const { name, slug, type, passed } of results ) {
