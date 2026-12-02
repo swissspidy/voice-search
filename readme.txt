@@ -5,7 +5,7 @@ Tags:              voice, search, speech, recognition
 Requires at least: 5.7
 Tested up to:      7.2
 Requires PHP:      7.4
-Stable tag:        1.4.3
+Stable tag:        1.5.0
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,11 +49,19 @@ In my tests there weren't any problems with other plugins like Relevanssi.
 
 ## Changelog
 
-### 1.4.3
+### 1.5.0
 
+* Requires WordPress 5.7 or newer.
 * Tested up to WordPress 7.2.
+* Added support for Firefox, which now supports speech recognition, and for the standard `SpeechRecognition` API.
+* Added a notice after activation that says whether your browser supports voice search, also in the Network Admin.
+* Added visible error messages, for example when microphone access is denied or the language is not supported.
 * Added support for the `<search>` landmark markup of the Search block in WordPress 7.2.
-* Updated all development dependencies.
+* Improved compatibility with popular themes and plugins, including Astra, Kadence, GeneratePress, OceanWP, Ajax Search Lite and GeoDirectory.
+* Improved the microphone button position, so it stays inside the search field on all screen sizes and no longer covers the theme's search icons.
+* Improved keyboard and screen reader support: pressing Enter submits the search, and the button shows whether it is listening.
+* Fixed live search plugins not reacting to spoken searches.
+* Fixed the search being submitted when nothing was recognized.
 
 ### 1.4.2
 
@@ -100,9 +108,9 @@ In my tests there weren't any problems with other plugins like Relevanssi.
 
 ## Upgrade Notice
 
-### 1.4.3
+### 1.5.0
 
-Tested up to WordPress 7.2.
+Adds Firefox support, clearer error messages and better compatibility with popular themes and plugins. Requires WordPress 5.7.
 
 ### 1.4.2
 

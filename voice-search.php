@@ -7,7 +7,7 @@
  * Plugin Name: Voice Search
  * Plugin URI:  https://github.com/swissspidy/voice-search
  * Description: Allows visitors to search the site using their voice.
- * Version:     1.4.3
+ * Version:     1.5.0
  * Author:      Pascal Birchler
  * Author URI:  https://pascalbirchler.com
  * License:     GPLv2+
