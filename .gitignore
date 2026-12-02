@@ -3,3 +3,4 @@ node_modules/
 vendor/
 artifacts/
 .phpunit.result.cache
+.wp-env.override.json

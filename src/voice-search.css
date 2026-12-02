@@ -28,6 +28,9 @@
 	box-shadow: none !important;
 	color: inherit;
 	z-index: 1000;
+
+	/* Themes may animate all buttons, which would make it jump around. */
+	transition: none !important;
 }
 
 .voice-search-screen-reader-text {

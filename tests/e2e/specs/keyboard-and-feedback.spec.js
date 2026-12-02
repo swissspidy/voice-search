@@ -13,6 +13,8 @@ const POST_CONTENT = `<!-- wp:search {"label":"Search","showLabel":false,"placeh
 const CLASSIC_POST_CONTENT = `<!-- wp:html -->
 <form class="searchform custom-search" action="/" method="get"><input type="search" name="s" class="classic-searchform"></form>
 <form class="plain-form" action="/" method="get"><input type="search" name="s" class="search-field"></form>
+<form class="listing-search" action="/" method="get"><input type="text" name="s" class="listing-search-text"><input type="text" name="near"><button type="submit">Search</button></form>
+<form class="live-search" role="search" action="#"><input type="search" name="phrase" class="live-search-input"><input type="text" name="phrase" class="live-search-autocomplete" disabled></form>
 <!-- /wp:html -->`;
 
 test.describe( 'Keyboard and feedback', () => {
@@ -259,6 +261,69 @@ test.describe( 'Keyboard and feedback', () => {
 		await expect(
 			page.locator( 'form.custom-search .voice-search-button' )
 		).toHaveCount( 1 );
+	} );
+
+	test( 'supports any form with a WordPress search field', async ( {
+		page,
+	} ) => {
+		// Like GeoDirectory's search form, which has none of the usual classes.
+		await page.goto( classicPostLink );
+
+		const form = page.locator( 'form.listing-search' );
+
+		await expect( form.locator( '.voice-search-button' ) ).toHaveCount( 1 );
+		await expect( form.locator( 'input[name="s"]' ) ).toHaveClass(
+			/voice-search-input/
+		);
+	} );
+
+	test( 'supports search fields with a different name', async ( {
+		page,
+	} ) => {
+		// Like Ajax Search Lite, whose field is called "phrase".
+		await page.goto( classicPostLink );
+
+		const form = page.locator( 'form.live-search' );
+
+		await expect( form.locator( '.voice-search-button' ) ).toHaveCount( 1 );
+		await expect( form.locator( '.live-search-input' ) ).toHaveClass(
+			/voice-search-input/
+		);
+	} );
+
+	test( 'notifies other scripts about the transcript', async ( {
+		page,
+		speechRecognition,
+	} ) => {
+		await page.goto( classicPostLink );
+
+		// Like a live search plugin that searches as you type.
+		await page.evaluate( () => {
+			window.__liveSearchQueries = [];
+			document
+				.querySelector( '.live-search-input' )
+				.addEventListener( 'input', ( event ) =>
+					window.__liveSearchQueries.push( event.target.value )
+				);
+		} );
+
+		await page.locator( 'form.live-search .voice-search-button' ).click();
+		await speechRecognition.say( 'hello world' );
+
+		await expect
+			.poll( () => page.evaluate( () => window.__liveSearchQueries ) )
+			.toEqual( [ 'Hello world' ] );
+	} );
+
+	test( 'does not add a button to the admin bar search form', async ( {
+		page,
+	} ) => {
+		await page.goto( classicPostLink );
+
+		await expect( page.locator( '#adminbarsearch' ) ).toHaveCount( 1 );
+		await expect(
+			page.locator( '#adminbarsearch .voice-search-button' )
+		).toHaveCount( 0 );
 	} );
 
 	test( 'supports forms that are only recognizable by their search field', async ( {

@@ -63,3 +63,29 @@ Coverage requires source maps, so build with:
 ```bash
 WP_DEVTOOL=source-map NODE_ENV=development npm run build
 ```
+
+### Compatibility tests
+
+The compatibility tests check that Voice Search works with popular themes and
+plugins, using their latest versions from WordPress.org:
+
+```bash
+npm run build
+npm run test:compat                   # all targets
+npm run test:compat -- astra kadence  # some targets
+```
+
+For each target in `tests/e2e/compat/targets.json`, this starts a fresh site
+with only that theme or plugin installed and checks that its search form gets
+exactly one microphone button inside the search field, without covering
+anything, and that voice input fills in the field and submits the search.
+Themes are tested with their own search form (`get_search_form()`), which a
+small helper plugin prints via a shortcode. A screenshot of each search form is
+saved to `artifacts/compat-screenshots`.
+
+To test another theme or plugin, add it to `targets.json` with its
+WordPress.org slug, the page content that renders its search form, and a
+selector for that form.
+
+The [Compatibility Tests](.github/workflows/compat-tests.yml) workflow runs
+these weekly, and can also be started manually for specific targets.

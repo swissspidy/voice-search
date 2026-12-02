@@ -14,6 +14,21 @@ const HIDDEN_POST_CONTENT = `<!-- wp:html -->
 <form role="search" class="${ HIDDEN_FORM_CLASS }" style="display:none"><input type="search" name="s" style="height:40px"></form>
 <!-- /wp:html -->`;
 
+const ICON_FORM_CLASS = 'voice-search-icon-form';
+
+// A theme that places its own search icon inside the end of the field.
+const ICON_POST_CONTENT = `<!-- wp:html -->
+<form role="search" class="${ ICON_FORM_CLASS }" style="position:relative;width:300px"><input type="search" name="s" style="box-sizing:border-box;width:300px;height:40px;margin:0"><span class="theme-search-icon" style="position:absolute;top:8px;right:8px;width:24px;height:24px;background:#000"></span></form>
+<!-- /wp:html -->`;
+
+const NARROW_FORM_CLASS = 'voice-search-narrow-form';
+
+// A narrow field with an icon at its start, which leaves no room for the
+// button next to the icon inside the field.
+const NARROW_POST_CONTENT = `<!-- wp:html -->
+<form role="search" class="${ NARROW_FORM_CLASS }" style="position:relative;width:100px;overflow:hidden"><input type="search" name="s" style="box-sizing:border-box;width:100px;height:80px;margin:0"><span class="theme-search-icon" style="position:absolute;top:20px;left:0;width:40px;height:40px;background:#000"></span></form>
+<!-- /wp:html -->`;
+
 const FLEX_FORM_CLASS = 'voice-search-flex-form';
 
 // A fixed-size flex form with a label next to a fixed-width search field, so
@@ -89,6 +104,8 @@ test.describe( 'Button position', () => {
 	let postLink;
 	let hiddenPostLink;
 	let flexPostLink;
+	let iconPostLink;
+	let narrowPostLink;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		const post = await requestUtils.createPost( {
@@ -114,6 +131,22 @@ test.describe( 'Button position', () => {
 		} );
 
 		flexPostLink = flexPost.link;
+
+		const iconPost = await requestUtils.createPost( {
+			title: 'Voice Search Icon Form',
+			content: ICON_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		iconPostLink = iconPost.link;
+
+		const narrowPost = await requestUtils.createPost( {
+			title: 'Voice Search Narrow Form',
+			content: NARROW_POST_CONTENT,
+			status: 'publish',
+		} );
+
+		narrowPostLink = narrowPost.link;
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -307,6 +340,36 @@ test.describe( 'Button position', () => {
 				);
 			} )
 			.toBe( true );
+	} );
+
+	test( 'does not cover icons inside the search field', async ( {
+		page,
+	} ) => {
+		await page.goto( iconPostLink );
+
+		const form = page.locator( `form.${ ICON_FORM_CLASS }` );
+		const button = form.locator( '.voice-search-button' );
+		const icon = form.locator( '.theme-search-icon' );
+
+		await expect( button ).toBeVisible();
+
+		await expect
+			.poll( async () => {
+				const buttonBox = await button.boundingBox();
+				const iconBox = await icon.boundingBox();
+				return buttonBox.x + buttonBox.width <= iconBox.x + 1;
+			} )
+			.toBe( true );
+	} );
+
+	test( 'keeps the button inside the field if there is no room next to an icon', async ( {
+		page,
+	} ) => {
+		await page.goto( narrowPostLink );
+
+		const form = page.locator( `form.${ NARROW_FORM_CLASS }` );
+
+		await expectButtonInsideField( form );
 	} );
 
 	test( 'places the button at the start of the field in RTL', async ( {

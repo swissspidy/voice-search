@@ -1,0 +1,68 @@
+[
+	{
+		"slug": "twentytwentyfive",
+		"type": "theme",
+		"name": "Twenty Twenty-Five (Search block)",
+		"bundled": true,
+		"content": "<!-- wp:search {\"label\":\"Search\",\"buttonText\":\"Search\"} /-->",
+		"form": ".wp-block-search form, form.wp-block-search"
+	},
+	{
+		"slug": "twentytwentyone",
+		"type": "theme",
+		"name": "Twenty Twenty-One",
+		"form": ".voice-search-compat-search-form form",
+		"content": "<!-- wp:shortcode -->[voice_search_compat_search_form]<!-- /wp:shortcode -->"
+	},
+	{
+		"slug": "twentytwenty",
+		"type": "theme",
+		"name": "Twenty Twenty",
+		"form": ".voice-search-compat-search-form form",
+		"content": "<!-- wp:shortcode -->[voice_search_compat_search_form]<!-- /wp:shortcode -->"
+	},
+	{
+		"slug": "astra",
+		"type": "theme",
+		"name": "Astra",
+		"form": ".voice-search-compat-search-form form",
+		"content": "<!-- wp:shortcode -->[voice_search_compat_search_form]<!-- /wp:shortcode -->"
+	},
+	{
+		"slug": "kadence",
+		"type": "theme",
+		"name": "Kadence",
+		"form": ".voice-search-compat-search-form form",
+		"content": "<!-- wp:shortcode -->[voice_search_compat_search_form]<!-- /wp:shortcode -->"
+	},
+	{
+		"slug": "generatepress",
+		"type": "theme",
+		"name": "GeneratePress",
+		"form": ".voice-search-compat-search-form form",
+		"content": "<!-- wp:shortcode -->[voice_search_compat_search_form]<!-- /wp:shortcode -->"
+	},
+	{
+		"slug": "oceanwp",
+		"type": "theme",
+		"name": "OceanWP",
+		"form": ".voice-search-compat-search-form form",
+		"content": "<!-- wp:shortcode -->[voice_search_compat_search_form]<!-- /wp:shortcode -->"
+	},
+	{
+		"slug": "ajax-search-lite",
+		"type": "plugin",
+		"name": "Ajax Search Lite",
+		"issue": 25,
+		"content": "<!-- wp:shortcode -->[wpdreams_ajaxsearchlite]<!-- /wp:shortcode -->",
+		"form": ".asl_w_container form[role=search], .asl_m form[role=search]"
+	},
+	{
+		"slug": "geodirectory",
+		"type": "plugin",
+		"name": "GeoDirectory",
+		"issue": 1,
+		"content": "<!-- wp:shortcode -->[gd_search]<!-- /wp:shortcode -->",
+		"form": "form.geodir-listing-search"
+	}
+]
