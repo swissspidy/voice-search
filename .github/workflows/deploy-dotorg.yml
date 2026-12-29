@@ -12,9 +12,15 @@ jobs:
     release:
         name: Publish release
         runs-on: ubuntu-latest
+        permissions:
+            # To upload the ZIP file to the GitHub release.
+            contents: write
         steps:
             - name: Checkout code
               uses: actions/checkout@v7
+              with:
+                  # Keep the write token away from the install and build steps.
+                  persist-credentials: false
 
             - name: Setup Node
               uses: actions/setup-node@v7
@@ -46,4 +52,4 @@ jobs:
             - name: Upload release asset
               run: gh release upload ${{ github.event.release.tag_name }} ${{ steps.deploy.outputs.zip-path }}
               env:
-                  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
