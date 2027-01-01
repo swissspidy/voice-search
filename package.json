@@ -17,13 +17,13 @@
 	},
 	"homepage": "https://github.com/swissspidy/voice-search",
 	"devDependencies": {
-		"@playwright/test": "^1.65.1",
-		"@wordpress/dom-ready": "^5.2.0",
+		"@playwright/test": "^1.66.1",
+		"@wordpress/dom-ready": "^5.4.1",
 		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
-		"@wordpress/env": "^12.2.0",
+		"@wordpress/env": "^12.4.1",
 		"@wordpress/i18n": "^7.2.0",
 		"@wordpress/scripts": "^37.3.0",
-		"monocart-reporter": "^2.15.1"
+		"monocart-reporter": "^2.15.2"
 	},
 	"scripts": {
 		"build": "wp-scripts build src/voice-search.js --output-path=build",
